@@ -1,0 +1,13 @@
+# 依赖包 (可以通过 npm install 下)
+node_modules/
+
+# 打包产物 (可以通过 npm run build 生成)
+dist/
+
+# 环境变量
+.env
+.DS_Store
+
+# 编辑器配置
+.vscode/
+.idea/
