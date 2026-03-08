@@ -2,91 +2,15 @@
 import { ref } from 'vue'
 import { getApiKey, appendQuestions, clearQuestions, getQuestions } from '../../utils/storage'
 import { generateQuestions } from '../../utils/deepseek'
-import mammoth from 'mammoth'
 
 const text = ref('')
 const loading = ref(false)
 const error = ref('')
 const success = ref('')
-const fileName = ref('')
-const inputMode = ref('paste') // 'paste' | 'upload'
-
-function switchMode(mode) {
-  inputMode.value = mode
-  error.value = ''
-  success.value = ''
-}
 
 // 🌟 补回的返回首页逻辑
 function goBack() {
   uni.switchTab({ url: '/pages/home/index' })
-}
-
-// 🌟 核心改造：修复 uni-app 找不到 click() 的问题
-function triggerFileUpload() {
-  // #ifdef H5
-  // 如果是在电脑上的内置浏览器运行，我们用原生 JS 动态创建一个 input，完美绕过框架限制
-  const input = document.createElement('input')
-  input.type = 'file'
-  input.accept = '.docx,.doc'
-  input.onchange = (e) => {
-    handleFileChange(e)
-  }
-  input.click()
-  // #endif
-
-  // #ifndef H5
-  // 如果是打包成了手机 App 或小程序，温柔地提示用户使用粘贴功能
-  uni.showModal({
-    title: '温馨提示',
-    content: '由于手机系统底层限制，App 端暂不支持直接上传和解析 Word 文档。请切换到【粘贴文本】模式将面经粘贴进来哦！',
-    showCancel: false,
-    confirmText: '我知道了',
-    confirmColor: '#4f6ef7'
-  })
-  // #endif
-}
-
-async function handleFileChange(e) {
-  const file = e.target.files?.[0]
-  if (!file) return
-
-  const validTypes = [
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/msword',
-  ]
-  const isDocx = file.name.endsWith('.docx') || file.name.endsWith('.doc')
-
-  if (!validTypes.includes(file.type) && !isDocx) {
-    error.value = '请上传 .docx 格式的 Word 文档'
-    return
-  }
-
-  if (file.name.endsWith('.doc') && !file.name.endsWith('.docx')) {
-    error.value = '暂不支持 .doc 格式，请转换为 .docx 后重试'
-    return
-  }
-
-  error.value = ''
-  fileName.value = file.name
-
-  try {
-    const arrayBuffer = await file.arrayBuffer()
-    const result = await mammoth.extractRawText({ arrayBuffer })
-    const extractedText = result.value?.trim()
-
-    if (!extractedText || extractedText.length < 10) {
-      error.value = '文档内容为空或太少，请检查文件'
-      fileName.value = ''
-      return
-    }
-
-    text.value = extractedText
-    success.value = `已解析文档「${file.name}」，共 ${extractedText.length} 字`
-  } catch (err) {
-    error.value = '文档解析失败：' + (err.message || '未知错误')
-    fileName.value = ''
-  }
 }
 
 async function handleGenerate() {
@@ -97,11 +21,11 @@ async function handleGenerate() {
   }
   const content = text.value.trim()
   if (!content) {
-    error.value = '请粘贴面经内容或上传文档'
+    error.value = '请粘贴面经内容'
     return
   }
-  if (content.length < 20) {
-    error.value = '面经内容太短，至少需要 20 字'
+  if (content.length < 3) {
+    error.value = '面经内容太短，至少需要 3 字'
     return
   }
 
@@ -149,12 +73,7 @@ function handleClearAll() {
     </div>
 
     <div class="card">
-      <div class="tab-bar">
-        <div class="tab-item" :class="{ active: inputMode === 'paste' }" @click="switchMode('paste')">📋 粘贴文本</div>
-        <div class="tab-item" :class="{ active: inputMode === 'upload' }" @click="switchMode('upload')">📄 上传 Word</div>
-      </div>
-
-      <div v-if="inputMode === 'paste'">
+      <div>
         <p class="card-desc">请将面经文本粘贴到下方，AI 将自动提取知识点并生成单选题。</p>
         <textarea
           v-model="text" class="textarea"
@@ -162,30 +81,6 @@ function handleClearAll() {
           :disabled="loading"
         ></textarea>
         <div class="word-count">{{ text.length }} 字</div>
-      </div>
-
-      <div v-else>
-        <p class="card-desc">上传 .docx 格式的 Word 文档，自动提取文本内容并生成题目。</p>
-        <!-- 移除了那个引起报错的隐形 input，改用动态创建 -->
-        <div class="upload-area" @click="triggerFileUpload" :class="{ 'has-file': fileName }">
-          <template v-if="fileName">
-            <div class="file-icon">📄</div>
-            <div class="file-name">{{ fileName }}</div>
-            <div class="file-hint">点击重新选择</div>
-          </template>
-          <template v-else>
-            <div class="upload-icon">📁</div>
-            <div class="upload-hint">点击选择 Word 文档</div>
-            <div class="upload-sub">支持电脑端 .docx 格式 (App端建议用粘贴)</div>
-          </template>
-        </div>
-        <div v-if="text && fileName" class="preview">
-          <div class="preview-header">
-            <span>📖 文档内容预览</span>
-            <span class="preview-count">{{ text.length }} 字</span>
-          </div>
-          <div class="preview-body">{{ text.slice(0, 500) }}{{ text.length > 500 ? '...' : '' }}</div>
-        </div>
       </div>
 
       <div v-if="error" class="msg msg-error">❌ {{ error }}</div>
@@ -210,27 +105,11 @@ function handleClearAll() {
 .title { font-size: 17px; font-weight: 600; color: #1a1a2e; }
 .placeholder { min-width: 60px; }
 .card { margin: 20px 16px; padding: 24px 20px; background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
-.tab-bar { display: flex; background: #f0f0f5; border-radius: 10px; padding: 3px; margin-bottom: 20px; }
-.tab-item { flex: 1; text-align: center; padding: 10px 0; font-size: 14px; font-weight: 600; color: #999; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
-.tab-item.active { background: #fff; color: #4f6ef7; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
 .card-desc { font-size: 13px; color: #999; margin: 0 0 16px; }
 .textarea { width: 100%; min-height: 240px; padding: 16px; border: 1.5px solid #e0e0e0; border-radius: 12px; font-size: 14px; line-height: 1.8; resize: vertical; outline: none; transition: border-color 0.2s; background: #fafbfc; font-family: inherit; box-sizing: border-box; }
 .textarea:focus { border-color: #4f6ef7; background: #fff; }
 .textarea:disabled { opacity: 0.6; }
 .word-count { text-align: right; font-size: 12px; color: #bbb; margin: 6px 0 16px; }
-.upload-area { border: 2px dashed #d0d0dd; border-radius: 14px; padding: 40px 20px; text-align: center; cursor: pointer; transition: all 0.2s; background: #fafbfc; margin-bottom: 16px; }
-.upload-area:hover { border-color: #4f6ef7; background: #f8f9ff; }
-.upload-area.has-file { border-color: #27ae60; border-style: solid; background: #f0faf4; padding: 24px 20px; }
-.upload-icon { font-size: 48px; margin-bottom: 12px; }
-.upload-hint { font-size: 15px; font-weight: 600; color: #555; margin-bottom: 6px; }
-.upload-sub { font-size: 12px; color: #bbb; }
-.file-icon { font-size: 36px; margin-bottom: 8px; }
-.file-name { font-size: 14px; font-weight: 600; color: #27ae60; margin-bottom: 4px; word-break: break-all; }
-.file-hint { font-size: 12px; color: #999; }
-.preview { background: #f8f9fc; border-radius: 10px; margin-bottom: 16px; overflow: hidden; }
-.preview-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #eef0f8; font-size: 13px; color: #666; }
-.preview-count { font-size: 12px; color: #999; }
-.preview-body { padding: 12px 14px; font-size: 13px; line-height: 1.8; color: #555; max-height: 160px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; }
 .msg { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
 .msg-error { background: #fff0f0; color: #e74c3c; }
 .msg-success { background: #f0fff0; color: #27ae60; }

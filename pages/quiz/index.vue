@@ -50,6 +50,11 @@ onShow(() => {
     }
     noQuestions.value = false
     questions.value = shuffleArray([...book])
+    currentIndex.value = 0
+    selectedIndex.value = -1
+    answered.value = false
+    stats.value = { correct: 0, wrong: 0 }
+    finished.value = false
     modeSelected.value = true
     quizMode.value = 'random'
     return

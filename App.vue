@@ -1,7 +1,7 @@
 <script>
 export default {
   onLaunch: function () {
-    console.log('App 成功启动')
+    console.log('App Launch')
   }
 }
 </script>
@@ -23,21 +23,24 @@ page {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   
-  /* 🌟 核心适配：使用 min-height 让页面能被内容自然撑开（恢复滑动） */
-  /* 同时使用 constant 和 env 全面兼容各版本苹果手机底部的安全小黑条 */
+  /* 🌟 核心适配：解开高度锁，让页面可以滚动 */
   min-height: 100vh;
+  display: block;
+  
+  /* 🌟 核心适配：兼容 iPhone 全面屏底部安全区 */
   padding-bottom: constant(safe-area-inset-bottom);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* uni-app 里尽量不使用 a 标签，所以帮你去掉了 a 标签的样式 */
-
-/* 滚动条美化保留下来啦 (在部分安卓机型上会自动隐藏，很美观) */
-::-webkit-scrollbar {
-  width: 4px;
+/* 移除所有可能导致无法滚动的包裹层限制 */
+uni-page-body, #app {
+  height: auto !important;
+  min-height: 100% !important;
 }
-::-webkit-scrollbar-thumb {
-  background: #ddd;
-  border-radius: 4px;
+
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  color: transparent;
 }
 </style>

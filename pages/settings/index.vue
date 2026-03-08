@@ -46,7 +46,7 @@ function goBack() {
       <p class="card-desc">请输入你的 DeepSeek API Key，数据仅保存在本地。</p>
 
       <div class="input-group">
-        <input :type="showKey ? 'text' : 'password'" v-model="apiKey" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx" class="input" />
+        <textarea :type="showKey ? 'text' : 'password'" v-model="apiKey" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx" class="input" ></textarea>
         <button class="btn-icon" @click="showKey = !showKey">{{ showKey ? '🙈' : '👁️' }}</button>
       </div>
 

@@ -31,13 +31,14 @@ export async function generateQuestions(apiKey, interviewText) {
   }
 ]`
 
-    const response = await fetch(API_URL, {
+    const res = await uni.request({
+        url: API_URL,
         method: 'POST',
-        headers: {
+        header: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${apiKey}`,
         },
-        body: JSON.stringify({
+        data: {
             model: 'deepseek-chat',
             messages: [
                 { role: 'system', content: systemPrompt },
@@ -45,15 +46,14 @@ export async function generateQuestions(apiKey, interviewText) {
             ],
             temperature: 0.7,
             max_tokens: 4096,
-        }),
+        },
     })
 
-    if (!response.ok) {
-        const err = await response.text()
-        throw new Error(`API 请求失败 (${response.status}): ${err}`)
+    if (res.statusCode !== 200) {
+        throw new Error(`API 请求失败 (${res.statusCode}): ${JSON.stringify(res.data)}`)
     }
 
-    const data = await response.json()
+    const data = res.data
     const content = data.choices?.[0]?.message?.content || ''
 
     // 提取 JSON（可能被 markdown 代码块包裹）
