@@ -1,6 +1,5 @@
 <script>
 export default {
-  // 这是 App 的生命周期，不用写 setup，保持这样简简单单就好
   onLaunch: function () {
     console.log('App 成功启动')
   }
@@ -8,13 +7,12 @@ export default {
 </script>
 
 <style>
-/* 全局样式重置：在 uni-app 里，我们尽量不用 * 号，而是指定常见的基础标签 */
+/* 全局样式重置 */
 view, text, scroll-view, image, button, input, textarea {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 🌟 重点在这里：uni-app 的根节点叫 page，它替代了你以前的 html, body 和 #app */
 page {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial,
@@ -24,8 +22,12 @@ page {
   background: #f5f6fa;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  
+  /* 🌟 核心适配：使用 min-height 让页面能被内容自然撑开（恢复滑动） */
+  /* 同时使用 constant 和 env 全面兼容各版本苹果手机底部的安全小黑条 */
   min-height: 100vh;
-  /* 移除了 max-width: 480px，因为真正的 App 就要自由铺满屏幕！ */
+  padding-bottom: constant(safe-area-inset-bottom);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* uni-app 里尽量不使用 a 标签，所以帮你去掉了 a 标签的样式 */
